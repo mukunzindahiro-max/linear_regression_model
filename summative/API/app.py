@@ -91,16 +91,9 @@ async def retrain(file: UploadFile = File(...)):
         ]
         df = df.drop(columns=[c for c in cols_to_drop if c in df.columns])
 
-        sex_map = {"Female": 0, "Male": 1}
-        residence_map = {"Rural": 0, "Urban": 1}
-        hypertension_map = {"Hypertensive": 0, "Normal": 1}
-
-        if df["sex"].dtype == "object":
-            df["sex"] = df["sex"].map(sex_map)
-        if df["residence"].dtype == "object":
-            df["residence"] = df["residence"].map(residence_map)
-        if df["hypertension_status"].dtype == "object":
-            df["hypertension_status"] = df["hypertension_status"].map(hypertension_map)
+        df["sex"] = df["sex"].replace({"Female": 0, "Male": 1}).astype(int)
+        df["residence"] = df["residence"].replace({"Rural": 0, "Urban": 1}).astype(int)
+        df["hypertension_status"] = df["hypertension_status"].replace({"Hypertensive": 0, "Normal": 1}).astype(int)
 
         bool_cols = ["family_history_hypertension", "diabetes", "smoking",
                      "alcohol_heavy", "physically_active", "high_salt_diet"]
