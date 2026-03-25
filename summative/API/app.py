@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from model_input import PatientInput, PredictionOutput
@@ -10,10 +11,12 @@ from sklearn.linear_model import SGDRegressor
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, r2_score
 
-# Load model, scaler, and feature columns
-model = joblib.load("../linear_regression/model/best_model.pkl")
-scaler = joblib.load("../linear_regression/model/scaler.pkl")
-feature_cols = joblib.load("../linear_regression/model/feature_cols.pkl")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(BASE_DIR, "..", "linear_regression", "model")
+
+model = joblib.load(os.path.join(MODEL_DIR, "best_model.pkl"))
+scaler = joblib.load(os.path.join(MODEL_DIR, "scaler.pkl"))
+feature_cols = joblib.load(os.path.join(MODEL_DIR, "feature_cols.pkl"))
 
 app = FastAPI(
     title="Hypertension BP Prediction API",
@@ -73,68 +76,74 @@ async def retrain(file: UploadFile = File(...)):
     if not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
 
-    contents = await file.read()
-    df = pd.read_csv(StringIO(contents.decode("utf-8")))
+    try:
+        contents = await file.read()
+        df = pd.read_csv(StringIO(contents.decode("utf-8")))
 
-    if "systolic_bp_mmhg" not in df.columns:
-        raise HTTPException(status_code=400, detail="CSV must contain 'systolic_bp_mmhg' column.")
+        if "systolic_bp_mmhg" not in df.columns:
+            raise HTTPException(status_code=400, detail="CSV must contain 'systolic_bp_mmhg' column.")
 
-    cols_to_drop = [
-        "patient_id", "diastolic_bp_mmhg", "bp_controlled",
-        "medication_adherence", "cvd_risk_score", "heart_rate_bpm",
-        "treatment_type", "education_level", "income_level",
-        "stroke_history", "myocardial_infarction", "heart_failure",
-    ]
-    df = df.drop(columns=[c for c in cols_to_drop if c in df.columns])
+        cols_to_drop = [
+            "patient_id", "diastolic_bp_mmhg", "bp_controlled",
+            "medication_adherence", "cvd_risk_score", "heart_rate_bpm",
+            "treatment_type", "education_level", "income_level",
+            "stroke_history", "myocardial_infarction", "heart_failure",
+        ]
+        df = df.drop(columns=[c for c in cols_to_drop if c in df.columns])
 
-    le = LabelEncoder()
-    if df["sex"].dtype == object:
-        df["sex"] = le.fit_transform(df["sex"])
-    if df["residence"].dtype == object:
-        df["residence"] = le.fit_transform(df["residence"])
-    if df["hypertension_status"].dtype == object:
-        df["hypertension_status"] = le.fit_transform(df["hypertension_status"])
+        le = LabelEncoder()
+        if df["sex"].dtype == object:
+            df["sex"] = le.fit_transform(df["sex"])
+        if df["residence"].dtype == object:
+            df["residence"] = le.fit_transform(df["residence"])
+        if df["hypertension_status"].dtype == object:
+            df["hypertension_status"] = le.fit_transform(df["hypertension_status"])
 
-    bool_cols = ["family_history_hypertension", "diabetes", "smoking",
-                 "alcohol_heavy", "physically_active", "high_salt_diet"]
-    for col in bool_cols:
-        if col in df.columns:
-            df[col] = df[col].astype(int)
+        bool_cols = ["family_history_hypertension", "diabetes", "smoking",
+                     "alcohol_heavy", "physically_active", "high_salt_diet"]
+        for col in bool_cols:
+            if col in df.columns:
+                df[col] = df[col].astype(int)
 
-    new_feature_cols = [
-        "age", "sex", "residence", "bmi", "family_history_hypertension",
-        "diabetes", "smoking", "alcohol_heavy", "physically_active",
-        "high_salt_diet", "hypertension_status", "total_cholesterol_mg_dl",
-        "ldl_mg_dl", "hdl_mg_dl", "creatinine_mg_dl",
-    ]
+        new_feature_cols = [
+            "age", "sex", "residence", "bmi", "family_history_hypertension",
+            "diabetes", "smoking", "alcohol_heavy", "physically_active",
+            "high_salt_diet", "hypertension_status", "total_cholesterol_mg_dl",
+            "ldl_mg_dl", "hdl_mg_dl", "creatinine_mg_dl",
+        ]
 
-    X = df[new_feature_cols]
-    y = df["systolic_bp_mmhg"]
+        X = df[new_feature_cols]
+        y = df["systolic_bp_mmhg"]
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-    new_scaler = StandardScaler()
-    X_train_scaled = new_scaler.fit_transform(X_train)
-    X_test_scaled = new_scaler.transform(X_test)
+        new_scaler = StandardScaler()
+        X_train_scaled = new_scaler.fit_transform(X_train)
+        X_test_scaled = new_scaler.transform(X_test)
 
-    sgd = SGDRegressor(max_iter=1, warm_start=True, learning_rate="constant",
-                       eta0=0.001, random_state=42, tol=None)
-    for _ in range(100):
-        sgd.fit(X_train_scaled, y_train)
+        sgd = SGDRegressor(max_iter=1, warm_start=True, learning_rate="constant",
+                           eta0=0.001, random_state=42, tol=None)
+        for _ in range(100):
+            sgd.fit(X_train_scaled, y_train)
 
-    preds = sgd.predict(X_test_scaled)
-    r2 = round(r2_score(y_test, preds), 4)
-    rmse = round(float(np.sqrt(mean_squared_error(y_test, preds))), 2)
+        preds = sgd.predict(X_test_scaled)
+        r2 = round(r2_score(y_test, preds), 4)
+        rmse = round(float(np.sqrt(mean_squared_error(y_test, preds))), 2)
 
-    joblib.dump(sgd, "../linear_regression/model/best_model.pkl")
-    joblib.dump(new_scaler, "../linear_regression/model/scaler.pkl")
-    joblib.dump(new_feature_cols, "../linear_regression/model/feature_cols.pkl")
+        joblib.dump(sgd, os.path.join(MODEL_DIR, "best_model.pkl"))
+        joblib.dump(new_scaler, os.path.join(MODEL_DIR, "scaler.pkl"))
+        joblib.dump(new_feature_cols, os.path.join(MODEL_DIR, "feature_cols.pkl"))
 
-    model = sgd
-    scaler = new_scaler
-    feature_cols = new_feature_cols
+        model = sgd
+        scaler = new_scaler
+        feature_cols = new_feature_cols
 
-    return {"message": "Model retrained successfully", "r2_score": r2, "rmse": rmse, "samples_used": len(df)}
+        return {"message": "Model retrained successfully", "r2_score": r2, "rmse": rmse, "samples_used": len(df)}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
