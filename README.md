@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
 ## Mission
@@ -24,7 +24,10 @@ Hypertension is underdiagnosed across Africa due to limited diagnostic infrastru
 linear_regression_model/
 ├── README.md
 └── summative/
-    ├── API/                          # Flask API for serving predictions
+    ├── API/                          # FastAPI for serving predictions
+    │   ├── app.py                    # Main API application
+    │   ├── model_input.py            # Pydantic input/output schemas
+    │   └── requirements.txt          # Python dependencies
     ├── flutterapp/                   # Flutter frontend application
     └── linear_regression/
         ├── African_Hypertension_regression.ipynb   # Model training notebook
@@ -54,19 +57,20 @@ pip install numpy pandas matplotlib seaborn scikit-learn joblib datasets
 jupyter notebook summative/linear_regression/African_Hypertension_regression.ipynb
 ```
 
-### 2. Flask API
+### 2. FastAPI
 
 ```bash
 cd summative/API
 
-# Install Flask
-pip install flask joblib scikit-learn numpy pandas
+# Install dependencies
+pip install -r requirements.txt
 
 # Run the API server
-python app.py
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-The API will be available at `http://127.0.0.1:5000`.
+The API will be available at `http://127.0.0.1:8000`.  
+Swagger UI docs at `http://127.0.0.1:8000/docs`.
 
 ### 3. Flutter App
 
