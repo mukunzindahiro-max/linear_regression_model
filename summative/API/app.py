@@ -91,13 +91,16 @@ async def retrain(file: UploadFile = File(...)):
         ]
         df = df.drop(columns=[c for c in cols_to_drop if c in df.columns])
 
-        le = LabelEncoder()
-        if df["sex"].dtype == object:
-            df["sex"] = le.fit_transform(df["sex"])
-        if df["residence"].dtype == object:
-            df["residence"] = le.fit_transform(df["residence"])
-        if df["hypertension_status"].dtype == object:
-            df["hypertension_status"] = le.fit_transform(df["hypertension_status"])
+        sex_map = {"Female": 0, "Male": 1}
+        residence_map = {"Rural": 0, "Urban": 1}
+        hypertension_map = {"Hypertensive": 0, "Normal": 1}
+
+        if df["sex"].dtype == "object":
+            df["sex"] = df["sex"].map(sex_map)
+        if df["residence"].dtype == "object":
+            df["residence"] = df["residence"].map(residence_map)
+        if df["hypertension_status"].dtype == "object":
+            df["hypertension_status"] = df["hypertension_status"].map(hypertension_map)
 
         bool_cols = ["family_history_hypertension", "diabetes", "smoking",
                      "alcohol_heavy", "physically_active", "high_salt_diet"]
