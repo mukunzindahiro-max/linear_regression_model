@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/prediction_provider.dart';
@@ -40,10 +41,10 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
     super.dispose();
   }
 
-  void _onPredict() {
+  Future<void> _onPredict() async {
     if (!_formKey.currentState!.validate()) return;
 
-    ref.read(predictionProvider.notifier).predict(
+    await ref.read(predictionProvider.notifier).predict(
           age: double.parse(_ageController.text.trim()),
           sex: _sex,
           residence: _residence,
@@ -60,6 +61,22 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
           hdl: double.parse(_hdlController.text.trim()),
           creatinine: double.parse(_creatinineController.text.trim()),
         );
+
+    if (!mounted) return;
+    final result = ref.read(predictionProvider);
+    if (result.predictedBP != null || result.error != null) {
+      _showResultSheet(result);
+    }
+  }
+
+  void _showResultSheet(PredictionState prediction) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) => _ResultBottomSheet(prediction: prediction),
+    );
   }
 
   @override
@@ -239,8 +256,6 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 24),
-              _buildResultCard(prediction),
               const SizedBox(height: 32),
             ],
           ),
@@ -333,97 +348,6 @@ class _PredictionScreenState extends ConsumerState<PredictionScreen> {
     );
   }
 
-  Widget _buildResultCard(PredictionState prediction) {
-    if (prediction.isLoading ||
-        (prediction.predictedBP == null && prediction.error == null)) {
-      return const SizedBox.shrink();
-    }
-
-    final hasError = prediction.error != null;
-    final statusColor = _getStatusColor(prediction.status);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141C2E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: hasError
-              ? Colors.redAccent.withValues(alpha: 0.5)
-              : statusColor.withValues(alpha: 0.5),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (hasError ? Colors.redAccent : statusColor).withValues(alpha: 0.1),
-            blurRadius: 20,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: hasError
-          ? Column(
-              children: [
-                const Icon(Icons.error_outline,
-                    color: Colors.redAccent, size: 36),
-                const SizedBox(height: 12),
-                Text(
-                  prediction.error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 14),
-                ),
-              ],
-            )
-          : Column(
-              children: [
-                const Text(
-                  'Predicted Systolic BP',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${prediction.predictedBP!.toStringAsFixed(1)} mmHg',
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    prediction.status ?? '',
-                    style: TextStyle(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  Color _getStatusColor(String? status) {
-    if (status == null) return Colors.white;
-    if (status.contains('Crisis')) return const Color(0xFFEF5350);
-    if (status.contains('Stage 2')) return const Color(0xFFFF7043);
-    if (status.contains('Stage 1')) return const Color(0xFFFFA726);
-    if (status.contains('Elevated')) return const Color(0xFFD4A843);
-    return const Color(0xFF66BB6A);
-  }
-
   String? _validateRange(
       String? value, double min, double max, String fieldName) {
     if (value == null || value.trim().isEmpty) {
@@ -460,4 +384,280 @@ class _SectionHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+Color _getStatusColor(String? status) {
+  if (status == null) return Colors.white;
+  if (status.contains('Crisis')) return const Color(0xFFEF5350);
+  if (status.contains('Stage 2')) return const Color(0xFFFF7043);
+  if (status.contains('Stage 1')) return const Color(0xFFFFA726);
+  if (status.contains('Elevated')) return const Color(0xFFD4A843);
+  return const Color(0xFF66BB6A);
+}
+
+class _ResultBottomSheet extends StatefulWidget {
+  final PredictionState prediction;
+
+  const _ResultBottomSheet({required this.prediction});
+
+  @override
+  State<_ResultBottomSheet> createState() => _ResultBottomSheetState();
+}
+
+class _ResultBottomSheetState extends State<_ResultBottomSheet>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _gaugeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    final bp = widget.prediction.predictedBP ?? 0;
+    final progress = ((bp - 70) / 130).clamp(0.0, 1.0);
+    _gaugeAnimation = Tween<double>(begin: 0, end: progress).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
+    );
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prediction = widget.prediction;
+    final hasError = prediction.error != null;
+    final statusColor = _getStatusColor(prediction.status);
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF111729),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (hasError) ...[
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.redAccent.withValues(alpha: 0.15),
+              ),
+              child: const Icon(Icons.error_outline,
+                  color: Colors.redAccent, size: 40),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Prediction Failed',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                prediction.error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ] else ...[
+            AnimatedBuilder(
+              animation: _gaugeAnimation,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: const Size(180, 180),
+                  painter: _GaugePainter(
+                    progress: _gaugeAnimation.value,
+                    trackColor: const Color(0xFF1A2340),
+                    fillColor: statusColor,
+                    glowColor: statusColor,
+                  ),
+                  child: SizedBox(
+                    width: 180,
+                    height: 180,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            prediction.predictedBP!.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              height: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'mmHg',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.white.withValues(alpha: 0.5),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: statusColor.withValues(alpha: 0.3),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                (prediction.status ?? '').toUpperCase(),
+                style: TextStyle(
+                  color: statusColor,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Predicted Systolic Blood Pressure',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.5),
+                fontSize: 13,
+              ),
+            ),
+          ],
+          const SizedBox(height: 28),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1565C0),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                elevation: 4,
+                shadowColor: const Color(0xFF1565C0).withValues(alpha: 0.4),
+              ),
+              child: const Text(
+                'Dismiss',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color fillColor;
+  final Color glowColor;
+
+  _GaugePainter({
+    required this.progress,
+    required this.trackColor,
+    required this.fillColor,
+    required this.glowColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 14;
+    const strokeWidth = 12.0;
+    const startAngle = -pi / 2;
+    const sweepFull = 2 * pi;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0) {
+      final glowPaint = Paint()
+        ..color = glowColor.withValues(alpha: 0.25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth + 8
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        startAngle,
+        sweepFull * progress,
+        false,
+        glowPaint,
+      );
+
+      final fillPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          startAngle: startAngle,
+          endAngle: startAngle + sweepFull * progress,
+          colors: [fillColor.withValues(alpha: 0.6), fillColor],
+        ).createShader(Rect.fromCircle(center: center, radius: radius));
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        startAngle,
+        sweepFull * progress,
+        false,
+        fillPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GaugePainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
