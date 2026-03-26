@@ -1,12 +1,13 @@
 import os
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from model_input import PatientInput, PredictionOutput
 import joblib
 import numpy as np
 import pandas as pd
 from io import StringIO
-from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import SGDRegressor
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, r2_score
@@ -25,19 +26,20 @@ app = FastAPI(
 )
 
 
-from fastapi.responses import RedirectResponse
-
-
 @app.get("/", include_in_schema=False)
 def root():
     return RedirectResponse(url="/swagger-docs")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://hypertension-bp-api.onrender.com",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
 
