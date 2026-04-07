@@ -26,9 +26,33 @@ Hypertension is one of the leading causes of death in Sub-Saharan Africa, yet it
 - `POST /predict` — Takes patient data as JSON and returns predicted systolic BP (mmHg) with a status label (Normal, Elevated, Stage 1, Stage 2, or Crisis).
 - `POST /retrain` — Upload a new CSV to retrain the model in production without redeployment.
 
+### Example `POST /predict` JSON
+
+Use this in Swagger or any HTTP client (`sex`: 0 = Female, 1 = Male; `residence`: 0 = Rural, 1 = Urban; boolean-style fields: 0 = No, 1 = Yes; `hypertension_status`: 0 = Hypertensive, 1 = Normal).
+
+```json
+{
+  "age": 73,
+  "sex": 1,
+  "residence": 1,
+  "bmi": 38,
+  "family_history_hypertension": 1,
+  "diabetes": 1,
+  "smoking": 1,
+  "alcohol_heavy": 0,
+  "physically_active": 0,
+  "high_salt_diet": 1,
+  "hypertension_status": 0,
+  "total_cholesterol_mg_dl": 260,
+  "ldl_mg_dl": 165,
+  "hdl_mg_dl": 35,
+  "creatinine_mg_dl": 1.8
+}
+```
+
 ## Demo Video
 
-[Watch the demo on YouTube](https://youtu.be/9-eGQaV5GWs?si=SLdRodm8dO-B4O5i)
+[Watch the demo on YouTube](https://youtu.be/fAmBWskDiw4?si=TDaGO4Vs5efNlUsm)
 
 ## How to Run the Mobile App
 
