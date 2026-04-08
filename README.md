@@ -1,32 +1,32 @@
-# Hypertension BP Predictor
+# Hypertension Blood pressure predictor
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
-## Mission & Problem
+## Mission and problem Statement
 
-Hypertension is one of the leading causes of death in Sub-Saharan Africa, yet it remains heavily underdiagnosed due to limited healthcare infrastructure. This project uses a Linear Regression model trained on clinical and lifestyle data (age, BMI, cholesterol, smoking, diabetes, etc.) to predict a patient's systolic blood pressure. By identifying high-risk individuals early, healthcare workers can intervene before complications like stroke or heart failure occur.
+High Blood pressure is one of the pressing causes of death across sub-saharan Africa, yet majority of patient living with it without knowing because healthcare system lack the tools to catch this issue early . this project Hypertension blood pressure predictor Build machine learning model that uses patient information such as age , BMI ,smoking habits, diabet  status and cholestrol levels to predict systolic bloob pressure . the main purpose of Hypertension Blood pressure predictor is to flag high-risk patients before they develop serious condition  like heartfailure and stroke , giving healthcare servicecare providers chance to step in early and and prevent worst outcomes
 
-## Dataset
+## Dataset from hugging face
 
-- **Source:** [African Hypertension & CVD Dataset](https://huggingface.co/datasets/electricsheepafrica/african-hypertension-cvd-dataset)
-- **Volume:** 10,000 rows | **Features:** 25 (15 used for prediction)
+[https://huggingface.co/datasets/electricsheepafrica/african-hypertension-cvd-dataset
+](https://huggingface.co/datasets/electricsheepafrica/african-hypertension-cvd-dataset)
 
 ## Live API
 
 | | URL |
 |---|---|
-| **Base URL** | https://hypertension-bp-api.onrender.com/ |
-| **Swagger UI** | https://hypertension-bp-api.onrender.com/swagger-docs |
+| **Server Base Url** | https://hypertension-bp-api.onrender.com/ |
+| **Swagger UI documentation ** | https://hypertension-bp-api.onrender.com/swagger-docs |
 
 ### Endpoints
 
 - `POST /predict` — Takes patient data as JSON and returns predicted systolic BP (mmHg) with a status label (Normal, Elevated, Stage 1, Stage 2, or Crisis).
-- `POST /retrain` — Upload a new CSV to retrain the model in production without redeployment.
+- `POST /retrain` — Upload a new CSV to retrain the model on deployed link.
 
-### Example `POST /predict` JSON
+### Example of JSON data to use `POST /predict` API
 
 Use this in Swagger or any HTTP client (`sex`: 0 = Female, 1 = Male; `residence`: 0 = Rural, 1 = Urban; boolean-style fields: 0 = No, 1 = Yes; `hypertension_status`: 0 = Hypertensive, 1 = Normal).
 
@@ -52,21 +52,22 @@ Use this in Swagger or any HTTP client (`sex`: 0 = Female, 1 = Male; `residence`
 
 ## Demo Video
 
-[Watch the demo on YouTube](https://youtu.be/fAmBWskDiw4?si=TDaGO4Vs5efNlUsm)
+[watch the demo video on YouTube](https://youtu.be/fAmBWskDiw4?si=TDaGO4Vs5efNlUsm)
 
 ## How to Run the Mobile App
 
-### Prerequisites
+### Instructions
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.x or later)
-- A physical device connected via USB **or** an emulator/simulator running
-- Run `flutter doctor` to verify your setup
+- A Physical device connected  via USB especially on IOS and on Android run this Flutter build apk --release to be able to run on your physical device **or** an emulator and simulator running 
+- Run `flutter doctor ` just to verify if your setup is completed or working
 
 ### Steps
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Mukunzijames/linear_regression_model.git
+# 1. clone the repository
+
+https://github.com/Mukunzijames/linear_regression_model
+
 cd linear_regression_model/summative/flutterapp
 
 # 2. Install dependencies
@@ -76,7 +77,7 @@ flutter pub get
 flutter run
 ```
 
-The app connects to the live API at `https://hypertension-bp-api.onrender.com` — no local server setup needed.
+The Hypetension Blood Pressure predictor app is connected  to the live API at `https://hypertension-bp-api.onrender.com` — no local server setup is needed here.
 
 ## Project Structure
 
